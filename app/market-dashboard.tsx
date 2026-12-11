@@ -95,24 +95,37 @@ type MarketResponse = {
   items: MarketItem[];
 };
 
+const COMPLEXITY: Record<MarketItem["intelligence"]["productionComplexity"], string> = {
+  "Düşük": "Low",
+  "Orta": "Medium",
+  "Yüksek": "High",
+  "Çok yüksek": "Very high",
+};
+
+const BASIS: Record<MarketItem["intelligence"]["basis"], string> = {
+  "Kürasyon": "Curated",
+  "Mağaza metadatası": "Store metadata",
+  "Başlık / kategori": "Title / category",
+};
+
 const countries = [
-  { code: "us", name: "ABD", flag: "🇺🇸" },
+  { code: "us", name: "United States", flag: "🇺🇸" },
   { code: "tr", name: "Türkiye", flag: "🇹🇷" },
-  { code: "se", name: "İsveç", flag: "🇸🇪" },
-  { code: "br", name: "Brezilya", flag: "🇧🇷" },
-  { code: "in", name: "Hindistan", flag: "🇮🇳" },
-  { code: "id", name: "Endonezya", flag: "🇮🇩" },
-  { code: "mx", name: "Meksika", flag: "🇲🇽" },
-  { code: "gb", name: "Birleşik Krallık", flag: "🇬🇧" },
-  { code: "de", name: "Almanya", flag: "🇩🇪" },
-  { code: "jp", name: "Japonya", flag: "🇯🇵" },
+  { code: "se", name: "Sweden", flag: "🇸🇪" },
+  { code: "br", name: "Brazil", flag: "🇧🇷" },
+  { code: "in", name: "India", flag: "🇮🇳" },
+  { code: "id", name: "Indonesia", flag: "🇮🇩" },
+  { code: "mx", name: "Mexico", flag: "🇲🇽" },
+  { code: "gb", name: "United Kingdom", flag: "🇬🇧" },
+  { code: "de", name: "Germany", flag: "🇩🇪" },
+  { code: "jp", name: "Japan", flag: "🇯🇵" },
 ] as const;
 
 function formatDate(value: string | null, withTime = false) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("tr-TR", {
+  return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "short",
     year: withTime ? undefined : "numeric",
@@ -138,7 +151,7 @@ function StoreGlyph({ store }: { store: Store }) {
 
 function LoadingTable() {
   return (
-    <div className="space-y-1 px-3 py-2" aria-label="Veriler yükleniyor">
+    <div className="space-y-1 px-3 py-2" aria-label="Loading data">
       {Array.from({ length: 9 }).map((_, index) => (
         <div
           className="grid grid-cols-[48px_1fr_150px] items-center gap-3 border-b border-white/[0.06] py-3 last:border-0"
@@ -184,13 +197,13 @@ export function MarketDashboard() {
       );
       const body = (await response.json()) as MarketResponse & { error?: string };
       if (!response.ok) {
-        throw new Error(body.error ?? "Mağaza verisi alınamadı.");
+        throw new Error(body.error ?? "Could not load store data.");
       }
       setData(body);
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === "AbortError") return;
       setError(
-        cause instanceof Error ? cause.message : "Mağaza verisi alınamadı.",
+        cause instanceof Error ? cause.message : "Could not load store data.",
       );
     } finally {
       if (!signal?.aborted) setLoading(false);
@@ -235,7 +248,7 @@ export function MarketDashboard() {
           </div>
           <div className="hidden items-center gap-2 text-sm text-slate-400 sm:flex">
             <span className="size-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_#6ee7b7]" />
-            15 dakikada otomatik yenilenir
+            Refreshes automatically every 15 minutes
           </div>
         </div>
       </header>
@@ -245,13 +258,13 @@ export function MarketDashboard() {
           <div>
             <div className="mb-2 flex items-center gap-2 text-sm font-medium text-cyan-200">
               <Sparkles className="size-4" />
-              Canlı mağaza görünümü
+              Live store view
             </div>
             <h1 className="text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">
-              Oyun pazarının şu anki nabzı
+              The pulse of the game market right now
             </h1>
             <p className="mt-2 max-w-2xl text-base leading-7 text-slate-400">
-              Canlı mağaza sıralamasını token harcamadan tema, mekanik ve üretim profiline dönüştür.
+              Turn the live store charts into theme, mechanic and production profiles without spending tokens.
             </p>
           </div>
 
@@ -280,7 +293,7 @@ export function MarketDashboard() {
             <div className="flex gap-3">
             <Select value={country} onValueChange={setCountry}>
               <SelectTrigger
-                aria-label="Ülke seç"
+                aria-label="Select country"
                 className="h-11 min-w-0 flex-1 rounded-xl border-white/[0.09] bg-white/[0.05] px-4 text-white shadow-none sm:w-auto sm:min-w-48 sm:flex-none"
               >
                 <Globe2 className="size-4 text-slate-400" />
@@ -304,8 +317,8 @@ export function MarketDashboard() {
               type="button"
               variant="outline"
               size="icon-lg"
-              aria-label="Veriyi yenile"
-              title="Veriyi yenile"
+              aria-label="Refresh data"
+              title="Refresh data"
               onClick={() => setRefreshKey((key) => key + 1)}
               disabled={loading}
               className="rounded-xl border-white/[0.09] bg-white/[0.05] text-slate-300 shadow-none hover:bg-white/10 hover:text-white"
@@ -318,7 +331,7 @@ export function MarketDashboard() {
 
         <section className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <article className="min-h-28 rounded-2xl border border-white/[0.07] bg-white/[0.045] p-4 shadow-[0_18px_50px_rgba(0,0,0,0.12)]">
-            <p className="text-sm text-slate-400">#1 oyun</p>
+            <p className="text-sm text-slate-400">#1 game</p>
             <div className="mt-3 flex items-center gap-3">
               {topGame?.icon ? (
                 <img
@@ -339,7 +352,7 @@ export function MarketDashboard() {
                   <p className="truncate font-semibold text-white">{topGame?.name ?? "—"}</p>
                 )}
                 <p className="mt-0.5 truncate text-xs text-slate-500">
-                  {topGame?.developer ?? "Güncel liste bekleniyor"}
+                  {topGame?.developer ?? "Waiting for the latest chart"}
                 </p>
               </div>
             </div>
@@ -347,30 +360,30 @@ export function MarketDashboard() {
 
           <article className="min-h-28 rounded-2xl border border-white/[0.07] bg-white/[0.045] p-4">
             <div className="flex items-start justify-between">
-              <p className="text-sm text-slate-400">İzlenen liste</p>
+              <p className="text-sm text-slate-400">Tracked chart</p>
               <Database className="size-4 text-blue-300" />
             </div>
             <p className="mt-3 text-2xl font-semibold tracking-tight text-white">
-              {loading && !data ? "…" : `${data?.items.length ?? 0} oyun`}
+              {loading && !data ? "…" : `${data?.items.length ?? 0} games`}
             </p>
             <p className="mt-1 text-xs text-slate-500">{data?.chartLabel ?? "Top Free Games"}</p>
-            <p className="mt-1 text-xs text-cyan-200/70">Her oyun için Factory profili</p>
+            <p className="mt-1 text-xs text-cyan-200/70">A Factory profile for every game</p>
           </article>
 
           <article className="min-h-28 rounded-2xl border border-white/[0.07] bg-white/[0.045] p-4">
             <div className="flex items-start justify-between">
-              <p className="text-sm text-slate-400">Pazar</p>
+              <p className="text-sm text-slate-400">Market</p>
               <Globe2 className="size-4 text-emerald-300" />
             </div>
             <p className="mt-3 text-2xl font-semibold tracking-tight text-white">
               {selectedCountry.flag} {selectedCountry.name}
             </p>
-            <p className="mt-1 text-xs text-slate-500">Ülkeye özel mağaza sırası</p>
+            <p className="mt-1 text-xs text-slate-500">Country-specific store ranking</p>
           </article>
 
           <article className="min-h-28 rounded-2xl border border-white/[0.07] bg-white/[0.045] p-4">
             <div className="flex items-start justify-between">
-              <p className="text-sm text-slate-400">Son çekim</p>
+              <p className="text-sm text-slate-400">Last fetched</p>
               <ShieldCheck className="size-4 text-cyan-300" />
             </div>
             <p className="mt-3 text-2xl font-semibold tracking-tight text-white">
@@ -385,7 +398,7 @@ export function MarketDashboard() {
         {data?.isFallback && !loading ? (
           <div className="mb-4 flex items-start gap-3 rounded-xl border border-amber-300/20 bg-amber-300/[0.07] px-4 py-3 text-sm leading-6 text-amber-100">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
-            Google Play tam sıralama servisine ulaşılamadı; şu anda resmi mağazanın “Popüler oyunlar” listesi gösteriliyor.
+            The full Google Play chart service could not be reached; showing the official store’s “Popular games” list instead.
           </div>
         ) : null}
 
@@ -404,15 +417,15 @@ export function MarketDashboard() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge className="border border-violet-300/20 bg-violet-300/10 text-violet-100">
-                <BrainCircuit className="mr-1 size-3" /> Token yok · Rules 0.1
+                <BrainCircuit className="mr-1 size-3" /> No tokens · Rules 0.1
               </Badge>
               <Badge className="border border-cyan-300/20 bg-cyan-300/10 text-cyan-100">
-                Canlı kaynak
+                Live source
               </Badge>
               <span className="text-xs text-slate-500" aria-live="polite">
                 {data?.feedUpdatedAt
-                  ? `Kaynak güncellemesi: ${formatDate(data.feedUpdatedAt, true)}`
-                  : "Çekildiği anda güncel"}
+                  ? `Source updated: ${formatDate(data.feedUpdatedAt, true)}`
+                  : "Current when fetched"}
               </span>
             </div>
           </div>
@@ -425,13 +438,13 @@ export function MarketDashboard() {
                 <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-rose-400/10">
                   <AlertCircle className="size-6 text-rose-300" />
                 </div>
-                <h3 className="mt-4 text-lg font-semibold text-white">Veri bağlantısı kurulamadı</h3>
+                <h3 className="mt-4 text-lg font-semibold text-white">Could not connect to the data source</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-400">{error}</p>
                 <Button
                   className="mt-5 rounded-xl bg-white text-slate-950 hover:bg-slate-200"
                   onClick={() => setRefreshKey((key) => key + 1)}
                 >
-                  <RefreshCw /> Tekrar dene
+                  <RefreshCw /> Try again
                 </Button>
               </div>
             </div>
@@ -482,7 +495,7 @@ export function MarketDashboard() {
                         size="icon-sm"
                         onClick={() => setSelectedGame(item)}
                         className="rounded-lg text-cyan-200 hover:bg-cyan-300/10 hover:text-cyan-100"
-                        aria-label={`${item.name} Factory profilini aç`}
+                        aria-label={`Open ${item.name} Factory profile`}
                       >
                         <Info />
                       </Button>
@@ -496,7 +509,7 @@ export function MarketDashboard() {
                           href={item.url}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label={`${item.name} mağaza sayfasını aç`}
+                          aria-label={`Open ${item.name} store page`}
                         >
                           <ArrowUpRight />
                         </a>
@@ -533,25 +546,25 @@ export function MarketDashboard() {
               <TableHeader>
                 <TableRow className="border-white/[0.07] bg-white/[0.025] hover:bg-white/[0.025]">
                   <TableHead className="w-16 px-4 text-xs font-medium uppercase tracking-wider text-slate-500 sm:px-5">
-                    Sıra
+                    Rank
                   </TableHead>
                   <TableHead className="text-xs font-medium uppercase tracking-wider text-slate-500">
-                    Oyun
+                    Game
                   </TableHead>
                   <TableHead className="min-w-44 text-xs font-medium uppercase tracking-wider text-slate-500">
-                    Tema
+                    Theme
                   </TableHead>
                   <TableHead className="min-w-64 text-xs font-medium uppercase tracking-wider text-slate-500">
-                    Mekanikler
+                    Mechanics
                   </TableHead>
                   <TableHead className="min-w-56 text-xs font-medium uppercase tracking-wider text-slate-500">
-                    Asset dili
+                    Asset style
                   </TableHead>
                   <TableHead className="w-32 text-xs font-medium uppercase tracking-wider text-slate-500">
                     Factory fit
                   </TableHead>
                   <TableHead className="w-24 px-4 text-right text-xs font-medium uppercase tracking-wider text-slate-500 sm:px-5">
-                    Detay
+                    Details
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -641,7 +654,7 @@ export function MarketDashboard() {
                         className="mt-2 h-1.5 bg-white/[0.07] [&_[data-slot=progress-indicator]]:bg-emerald-300"
                       />
                       <p className="mt-1.5 text-xs text-slate-500">
-                        {item.intelligence.productionComplexity} üretim
+                        {COMPLEXITY[item.intelligence.productionComplexity]} production
                       </p>
                     </TableCell>
                     <TableCell className="px-4 text-right sm:px-5">
@@ -652,7 +665,7 @@ export function MarketDashboard() {
                           size="icon-sm"
                           onClick={() => setSelectedGame(item)}
                           className="rounded-lg text-cyan-200 hover:bg-cyan-300/10 hover:text-cyan-100"
-                          aria-label={`${item.name} Factory profilini aç`}
+                          aria-label={`Open ${item.name} Factory profile`}
                         >
                           <Info />
                         </Button>
@@ -666,7 +679,7 @@ export function MarketDashboard() {
                             href={item.url}
                             target="_blank"
                             rel="noreferrer"
-                            aria-label={`${item.name} mağaza sayfasını aç`}
+                            aria-label={`Open ${item.name} store page`}
                           >
                             <ArrowUpRight />
                           </a>
@@ -682,7 +695,7 @@ export function MarketDashboard() {
           ) : null}
 
           <footer className="flex flex-col justify-between gap-2 border-t border-white/[0.07] bg-white/[0.02] px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-5">
-            <p>Sıra mağaza verisidir; Factory profili token kullanmayan kural motoru tahminidir.</p>
+            <p>Rank comes from the store; the Factory profile is an estimate from a token-free rules engine.</p>
             {data ? (
               <a
                 href={data.source.url}
@@ -690,7 +703,7 @@ export function MarketDashboard() {
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 text-slate-400 transition-colors hover:text-white"
               >
-                Kaynak: {data.source.name}
+                Source: {data.source.name}
                 <ArrowUpRight className="size-3" />
               </a>
             ) : null}
@@ -734,13 +747,13 @@ export function MarketDashboard() {
                 <section className="mt-5 rounded-2xl border border-violet-300/15 bg-violet-300/[0.06] p-4">
                   <div className="flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-sm font-medium text-violet-100">Analiz güveni</p>
+                      <p className="text-sm font-medium text-violet-100">Analysis confidence</p>
                       <p className="mt-1 text-xs text-violet-200/60">
-                        {selectedGame.intelligence.basis} · {selectedGame.intelligence.engineVersion}
+                        {BASIS[selectedGame.intelligence.basis]} · {selectedGame.intelligence.engineVersion}
                       </p>
                     </div>
                     <span className="font-mono text-xl font-semibold text-violet-100">
-                      %{selectedGame.intelligence.confidence}
+                      {selectedGame.intelligence.confidence}%
                     </span>
                   </div>
                   <Progress
@@ -751,7 +764,7 @@ export function MarketDashboard() {
 
                 <section className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl border border-white/[0.07] bg-white/[0.035] p-4">
-                    <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Ana tema</p>
+                    <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Primary theme</p>
                     <p className="mt-2 font-medium text-white">{selectedGame.intelligence.primaryTheme}</p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {selectedGame.intelligence.themes.map((theme) => (
@@ -760,7 +773,7 @@ export function MarketDashboard() {
                     </div>
                   </div>
                   <div className="rounded-2xl border border-white/[0.07] bg-white/[0.035] p-4">
-                    <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Görsel / asset dili</p>
+                    <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Visual / asset style</p>
                     <p className="mt-2 font-medium text-white">{selectedGame.intelligence.visualStyle}</p>
                     <p className="mt-2 text-sm leading-6 text-slate-400">{selectedGame.intelligence.perspective}</p>
                   </div>
@@ -769,7 +782,7 @@ export function MarketDashboard() {
                 <section>
                   <div className="mb-3 flex items-center gap-2">
                     <Workflow className="size-4 text-cyan-200" />
-                    <h3 className="font-medium text-white">Mekanikler</h3>
+                    <h3 className="font-medium text-white">Mechanics</h3>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {selectedGame.intelligence.mechanics.map((mechanic) => (
@@ -788,7 +801,7 @@ export function MarketDashboard() {
                 <section>
                   <div className="mb-3 flex items-center gap-2">
                     <Layers3 className="size-4 text-emerald-200" />
-                    <h3 className="font-medium text-white">Üretilecek asset setleri</h3>
+                    <h3 className="font-medium text-white">Asset sets to produce</h3>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {selectedGame.intelligence.assetTypes.map((asset) => (
@@ -803,16 +816,16 @@ export function MarketDashboard() {
                   <div className="rounded-2xl border border-white/[0.07] bg-white/[0.035] p-4">
                     <div className="flex items-center gap-2 text-slate-400">
                       <MousePointer2 className="size-4" />
-                      <p className="text-xs font-medium uppercase tracking-wider">Kontrol</p>
+                      <p className="text-xs font-medium uppercase tracking-wider">Controls</p>
                     </div>
                     <p className="mt-3 text-sm leading-6 text-slate-200">{selectedGame.intelligence.controls.join(" · ")}</p>
                   </div>
                   <div className="rounded-2xl border border-white/[0.07] bg-white/[0.035] p-4">
-                    <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Üretim kararı</p>
+                    <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Production verdict</p>
                     <div className="mt-2 flex items-end justify-between gap-4">
                       <div>
-                        <p className="font-medium text-white">{selectedGame.intelligence.productionComplexity}</p>
-                        <p className="mt-1 text-xs text-slate-500">Üretim karmaşıklığı</p>
+                        <p className="font-medium text-white">{COMPLEXITY[selectedGame.intelligence.productionComplexity]}</p>
+                        <p className="mt-1 text-xs text-slate-500">Production complexity</p>
                       </div>
                       <div className="text-right">
                         <p className="font-mono text-xl font-semibold text-emerald-200">{selectedGame.intelligence.factoryFit}/100</p>
@@ -824,13 +837,13 @@ export function MarketDashboard() {
 
                 {selectedGame.screenshots.length ? (
                   <section>
-                    <h3 className="mb-3 font-medium text-white">Mağaza ekranı referansları</h3>
+                    <h3 className="mb-3 font-medium text-white">Store screenshot references</h3>
                     <div className="flex gap-3 overflow-x-auto pb-2">
                       {selectedGame.screenshots.slice(0, 4).map((screenshot) => (
                         <img
                           key={screenshot}
                           src={screenshot}
-                          alt={`${selectedGame.name} mağaza ekran görüntüsü`}
+                          alt={`${selectedGame.name} store screenshot`}
                           className="h-56 w-auto shrink-0 rounded-xl border border-white/[0.08] object-cover"
                           loading="lazy"
                           referrerPolicy="no-referrer"
@@ -841,13 +854,13 @@ export function MarketDashboard() {
                 ) : null}
 
                 <section className="rounded-xl border border-white/[0.06] bg-black/10 p-3 text-xs leading-5 text-slate-500">
-                  <p>Kanıt: {selectedGame.intelligence.evidence.join(" · ")}</p>
-                  <p className="mt-1">Bu profil mağaza metadatasından deterministik olarak üretilir; AI API veya token kullanılmaz.</p>
+                  <p>Evidence: {selectedGame.intelligence.evidence.join(" · ")}</p>
+                  <p className="mt-1">This profile is generated deterministically from store metadata; no AI API or tokens are used.</p>
                 </section>
 
                 <Button asChild className="w-full rounded-xl bg-white text-slate-950 hover:bg-slate-200">
                   <a href={selectedGame.url} target="_blank" rel="noreferrer">
-                    Mağaza sayfasını aç <ArrowUpRight />
+                    Open store page <ArrowUpRight />
                   </a>
                 </Button>
               </div>
