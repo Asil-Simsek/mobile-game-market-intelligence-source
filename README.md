@@ -1,4 +1,16 @@
-# vinext-starter
+# Cross Game Market Intelligence
+
+A live dashboard of the App Store and Google Play game charts. Every chart entry is turned into a token-free **Factory profile**: theme, mechanics, core loop, visual style, required asset groups, camera, controls, production complexity and a Factory-fit score. The dashboard UI is in Turkish.
+
+## Screenshots
+
+![Dashboard](docs/dashboard-desktop.png)
+
+| Factory profile | Mobile |
+| --- | --- |
+| ![Factory profile](docs/factory-profile.png) | <img src="docs/dashboard-mobile.png" alt="Mobile dashboard" width="280"> |
+
+The screenshots use sample data with made-up game names. The live app reads the real store charts.
 
 ## Cross Game Factory intelligence layer
 
